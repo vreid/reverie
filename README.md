@@ -73,6 +73,15 @@ Export with DiscordChatExporter (Json + PlainText) and rebuild
 export is larger and slower; the compact format is guild/channel/messages with
 `i`, `time`, `author`, `text`, optional `attachments`/`reactions`).
 
+## Private metadata
+
+Rich metadata (prompts, models, settings, modifiers/traces, exact paths) is never written next to
+the artifact and never printed by `--json`; stdout only exposes the artifact path(s). Metadata goes
+to a private `0700` directory with `0600` files, default
+`~/.local/state/neroka/metadata/reverie/`. Override with `--metadata-dir DIR`,
+`REVERIE_METADATA_DIR`, or shared `NEROKA_METADATA_DIR` (creates one subdirectory per tool).
+Keep that directory outside the agent workspace / allowed roots.
+
 ## Build
 
 ```bash

@@ -4,7 +4,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"regexp"
 	"strings"
+	"time"
 )
 
 const (
@@ -114,7 +116,12 @@ func execute(opts options) (result, error) {
 	}
 
 	if opts.dryRun {
-		return dryRunResult(res)
+		res, err = dryRunResult(res)
+		if err != nil {
+			return result{}, err
+		}
+
+		return res, writeMetadata(opts, res)
 	}
 
 	key, err := loadAPIKey()
@@ -122,7 +129,46 @@ func execute(opts options) (result, error) {
 		return result{}, err
 	}
 
-	return runAgentLoop(opts, key, systemPrompt, userPrompt, res)
+	res, err = runAgentLoop(opts, key, systemPrompt, userPrompt, res)
+	if err != nil {
+		return result{}, err
+	}
+
+	return res, writeMetadata(opts, res)
+}
+
+func writeMetadata(opts options, res result) error {
+	meta := map[string]any{
+		"tool":           "reverie",
+		"request":        res.Request,
+		"memory":         res.Memory,
+		"model":          res.Model,
+		"effort":         res.Effort,
+		"system_prompt":  res.System,
+		"user_prompt":    res.User,
+		"iterations":     res.Iterations,
+		"max_iterations": res.MaxIterations,
+		"trace":          res.Trace,
+		"total_tokens":   res.TotalTokens,
+		"dry_run":        res.DryRun,
+	}
+
+	return writeMetadataFile(opts.metadataDir, "reverie-"+timeNowSlug(res.Request), meta)
+}
+
+var regexpNonAlnum = regexp.MustCompile(`[^a-z0-9]+`)
+
+func timeNowSlug(request string) string {
+	slug := strings.Trim(regexpNonAlnum.ReplaceAllString(strings.ToLower(strings.TrimSpace(request)), "-"), "-")
+	if slug == "" {
+		slug = "memory"
+	}
+
+	if len(slug) > maxSlug {
+		slug = strings.Trim(slug[:maxSlug], "-")
+	}
+
+	return time.Now().Format("20060102-150405") + "-" + slug
 }
 
 func dryRunResult(res result) (result, error) {

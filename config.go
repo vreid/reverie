@@ -17,6 +17,7 @@ import (
 )
 
 const (
+	maxSlug           = 32
 	argTraceLimit     = 500
 	resultTraceLimit  = 800
 	contextClipLimit  = 600

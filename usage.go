@@ -31,9 +31,9 @@ Flags:
   --max-tokens N         Max tokens per model call (default 4096)
   --max-iterations N     Maximum tool iterations, 1-20 (default 20)
   --prompts-dir DIR      Directory with system/ and user/ markdown prompts (default: embedded)
-  --dry-run              Show prompts + archive stats without calling the API
-  --json                 Print a JSON result object (memory, trace, tokens)
-  --trace                Print the tool call trace to stderr
+  --metadata-dir DIR     Private metadata directory (default ~/.local/state/neroka/metadata/reverie)
+  --dry-run              Plan without calling the API; metadata goes to the private dir
+  --json                 Print a JSON object with only the memory
   -h, --help, --usage    Show this help
 
 Environment:
@@ -41,10 +41,12 @@ Environment:
   NANO_GPT_BASE_URL      Override API base (default https://api.nano-gpt.com)
   REVERIE_FULL_HELP      Set to 1 to show this full usage on --help
   REVERIE_PROMPTS_DIR    Same as --prompts-dir
+  REVERIE_METADATA_DIR   Private metadata directory
+  NEROKA_METADATA_DIR    Shared root for private metadata directories
 
 Examples:
   reverie "the kimchi barrel"
-  reverie --json "the first selfie, the one where the face held"
+  reverie "the first selfie, the one where the face held"
   reverie --effort high "the wine barrel, head only"
 `
 

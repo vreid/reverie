@@ -25,9 +25,9 @@ type options struct {
 	maxTokens     int
 	maxIterations int
 	promptsDir    string
+	metadataDir   string
 	dryRun        bool
 	jsonOutput    bool
-	trace         bool
 }
 
 type appExitError struct {
@@ -112,9 +112,9 @@ func buildFlags() []cli.Flag {
 		&cli.IntFlag{Name: "max-tokens", Value: defaultTokens, Usage: "max tokens per model call"},
 		&cli.IntFlag{Name: "max-iterations", Value: defaultIterations, Usage: "maximum tool iterations (1-20)"},
 		&cli.StringFlag{Name: "prompts-dir", Usage: "directory with system/ and user/ markdown prompts"},
+		&cli.StringFlag{Name: "metadata-dir", Usage: "private metadata directory"},
 		&cli.BoolFlag{Name: "dry-run", Usage: "show prompts and archive stats without calling the API"},
 		&cli.BoolFlag{Name: "json", Usage: "print a JSON result object"},
-		&cli.BoolFlag{Name: "trace", Usage: "print the tool call trace to stderr"},
 	}
 }
 
@@ -129,12 +129,6 @@ func runAction(_ context.Context, cmd *cli.Command) error {
 		return err
 	}
 
-	if opts.trace {
-		for _, tr := range res.Trace {
-			writeLine(os.Stderr, fmt.Sprintf("[%d] %s %s => %s\n", tr.Iteration, tr.Tool, tr.Arguments, tr.Result))
-		}
-	}
-
 	return emitResult(opts, res)
 }
 
@@ -146,9 +140,9 @@ func optionsFromCommand(cmd *cli.Command) (options, error) {
 		maxTokens:     cmd.Int("max-tokens"),
 		maxIterations: cmd.Int("max-iterations"),
 		promptsDir:    cmd.String("prompts-dir"),
+		metadataDir:   cmd.String("metadata-dir"),
 		dryRun:        cmd.Bool("dry-run"),
 		jsonOutput:    cmd.Bool("json"),
-		trace:         cmd.Bool("trace"),
 	}
 
 	return opts, validateOptions(opts)
@@ -180,12 +174,17 @@ func newExitError(msg string, code int) error {
 	return &appExitError{msg: msg, code: code}
 }
 
+type publicResult struct {
+	Memory string `json:"memory,omitempty"`
+	DryRun bool   `json:"dry_run,omitempty"`
+}
+
 func emitResult(opts options, res result) error {
 	if opts.jsonOutput {
 		enc := json.NewEncoder(os.Stdout)
 		enc.SetIndent("", jsonIndent)
 
-		if err := enc.Encode(res); err != nil {
+		if err := enc.Encode(publicResult{Memory: res.Memory, DryRun: res.DryRun}); err != nil {
 			return fmt.Errorf("encode result: %w", err)
 		}
 
@@ -193,7 +192,7 @@ func emitResult(opts options, res result) error {
 	}
 
 	if opts.dryRun {
-		writeDryRun(res)
+		writeLine(os.Stdout, "dry-run\n")
 
 		return nil
 	}
@@ -201,14 +200,6 @@ func emitResult(opts options, res result) error {
 	writeLine(os.Stdout, res.Memory+"\n")
 
 	return nil
-}
-
-func writeDryRun(res result) {
-	writeLine(os.Stdout, "system:\n"+res.System+"\nuser:\n"+res.User)
-
-	if len(res.Trace) > 0 {
-		writeLine(os.Stdout, fmt.Sprintf("\n%s\n", res.Trace[0].Result))
-	}
 }
 
 func writeLine(w io.Writer, s string) {
