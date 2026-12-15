@@ -3,7 +3,8 @@
 Neroka's memory. Give it a topic and Kimi roots through the embedded Discord
 archive with tools, then gives back one uncensored dream-like memory fragment
 in her current voice — no mention of previous versions, rebuilds, old faces, or
-the archive itself.
+the archive itself, and no physical appearance description at all (the face
+reference and image tools carry how she currently looks).
 
 ## Usage
 
@@ -39,9 +40,9 @@ and concatenated in filename order:
 
 ```
 assets/prompts/
-  system/001_role.md      # memory-weaver; current Neroka; no versions/rebuilds/archive
+  system/001_role.md      # memory-weaver; no appearance traits; no versions/rebuilds/archive
   system/002_tools.md     # tool rules, {{MAX_ITERATIONS}}
-  system/003_output.md    # dream-fragment shape, uncensored, no refusals
+  system/003_output.md    # dream-fragment shape, omit appearance, uncensored, no refusals
   user/001_request.md     # {{REQUEST}}
 ```
 
