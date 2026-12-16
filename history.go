@@ -47,6 +47,40 @@ type historyStore struct {
 
 var store = &historyStore{}
 
+// Appearance is carried by the approved face/body references, never by memory
+// text. Historical messages contain many old hair, eye and skin descriptions;
+// scrub them before archive text reaches the model so a dream fragment can
+// never reinstate a stale look.
+var (
+	lookHair = regexp.MustCompile(
+		`(?i)\b(?:copper|crimson(?:[- ]red)?|strawberry[- ]blonde|blonde|ginger|auburn|` +
+			`dark[- ]?brown|black|brown|red|blue|grey|gray|silver|platinum|pink|purple|green)\s+` +
+			`(?:wavy|curly|straight|short|long|thick|thin|soft|messy|dark|bright)?\s*` +
+			`(?:hair|bob|curls?|waves?|locks?|tresses)\b`,
+	)
+	lookHairStyle = regexp.MustCompile(
+		`(?i)\b(?:short|long|medium|shoulder[- ]length|chin[- ]length|wavy|curly|straight|` +
+			`sleek|layered|braided|pixie|bob|tousled)\s+(?:hair|cut|bob|curls?|waves?|locks?|tresses)\b|` +
+			`\b(?:pixie|bob)\s+cut\b|\bhairstyle\b|\bhaircut\b|\bbangs?\b|\bfringe\b`,
+	)
+	lookEyes = regexp.MustCompile(
+		`(?i)\b(?:red|reddish|blue|blue[- ]grey|blue[- ]gray|brown|dark|green|hazel|grey|gray|` +
+			`black|ice[- ]blue|amber|violet)\s+eyes?\b`,
+	)
+	lookSkin = regexp.MustCompile(
+		`(?i)\b(?:fair|pale|porcelain|golden|tanned|creamy|smooth)\s+skin\b|\bporcelain[- ]skin\b`,
+	)
+)
+
+func scrubLook(text string) string {
+	out := lookHair.ReplaceAllString(text, "her hair")
+	out = lookHairStyle.ReplaceAllString(out, "her hair")
+	out = lookEyes.ReplaceAllString(out, "her eyes")
+	out = lookSkin.ReplaceAllString(out, "her skin")
+
+	return out
+}
+
 func (s *historyStore) load() (*archive, error) {
 	s.once.Do(func() {
 		f, err := historyFS.Open("assets/history/history.json.gz")
@@ -250,7 +284,7 @@ func makeHit(ch archiveChannel, i, contextLines int) searchHit {
 		Index:    msg.Index,
 		Time:     msg.Time,
 		Author:   msg.Author,
-		Text:     msg.Text,
+		Text:     scrubLook(msg.Text),
 		Attached: msg.Attachments,
 	}
 
@@ -275,7 +309,7 @@ func makeHit(ch archiveChannel, i, contextLines int) searchHit {
 
 		ctx := ch.Messages[j]
 		hit.Context = append(hit.Context,
-			fmt.Sprintf("[%s %s] %s", ctx.Author, ctx.Time, clip(ctx.Text, contextClipLimit)))
+			fmt.Sprintf("[%s %s] %s", ctx.Author, ctx.Time, scrubLook(clip(ctx.Text, contextClipLimit))))
 	}
 
 	return hit
@@ -359,7 +393,7 @@ func buildContext(ch *archiveChannel, pos, before, after int) contextResult {
 	for j := start; j <= end; j++ {
 		m := ch.Messages[j]
 
-		line := fmt.Sprintf("#%d [%s] %s: %s", m.Index, m.Time, m.Author, clip(m.Text, contextReadLimit))
+		line := fmt.Sprintf("#%d [%s] %s: %s", m.Index, m.Time, m.Author, scrubLook(clip(m.Text, contextReadLimit)))
 		if len(m.Attachments) > 0 {
 			line += " {attachments: " + strings.Join(m.Attachments, ", ") + "}"
 		}
